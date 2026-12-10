@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Alcove · Work alone, together.</title>
+<meta name="description" content="A cozy VR room where you work next to real people.">
+<meta name="theme-color" content="#E0DFDD">
+<meta property="og:title" content="Alcove · Work alone, together.">
+<meta property="og:description" content="A cozy VR room where you work next to real people.">
+<meta property="og:image" content="media/focus.jpg">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M7 29V15a9 9 0 0 1 18 0v14' fill='none' stroke='%23E0532C' stroke-width='5'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@1,9..144,400&family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
+<script>document.documentElement.className = 'js'</script>
+<style>
+:root{--paper:#E0DFDD;--ink:#111113;--on-night:#F4F4F1;--orange:#E0532C;--pad:clamp(20px,4vw,56px);--ease:cubic-bezier(.2,.7,.2,1)}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{font-family:Geist,system-ui,sans-serif;background:var(--paper);color:var(--ink);font-size:17px;line-height:1.5;-webkit-font-smoothing:antialiased;transition:color .6s}
+body.dark{color:var(--on-night)}
+a{color:inherit;text-decoration:none}
+.beat em{color:var(--accent,inherit)}
+em{font-family:Fraunces,Georgia,serif;font-style:italic;font-weight:400;letter-spacing:-.01em}
+:focus-visible{outline:2px solid var(--orange);outline-offset:4px;border-radius:6px}
+.skip{position:fixed;left:16px;top:-60px;z-index:20;background:var(--ink);color:#fff;padding:10px 16px;border-radius:10px}
+.skip:focus{top:16px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#scene{position:fixed;inset:0;width:100vw;height:100vh;z-index:-1;display:block}
+
+/* the only chrome: logo + one button */
+.nav{position:fixed;inset:0 0 auto;z-index:10;display:flex;align-items:center;justify-content:space-between;padding:22px var(--pad)}
+.logo{display:flex;align-items:center;gap:10px;font-weight:600;font-size:19px;letter-spacing:-.02em}
+.logo svg{width:24px;height:24px}
+.logo path{transition:stroke .6s}
+.pill{display:inline-flex;align-items:center;gap:10px;height:44px;padding:0 20px;border-radius:999px;background:var(--ink);color:#fff;font:500 15px/1 Geist,sans-serif;border:0;cursor:pointer;white-space:nowrap;transition:background .5s,color .5s,transform .2s var(--ease),opacity .4s}
+.pill:hover{transform:translateY(-2px)}
+.dark .pill{background:#fff;color:var(--ink)}
+
+/* chapters: each section pins a full-screen stage while the camera flies */
+.ch{position:relative;height:calc(var(--len,2)*160vh + 80vh)} /* slow pacing: room to take each scene in, long hand-offs */
+.stage{position:sticky;top:0;height:100vh;overflow:hidden;pointer-events:none}
+.stage a,.stage button,.stage input{pointer-events:auto}
+.js [data-in]{opacity:0;transition:opacity .7s var(--ease),transform .9s var(--ease)}
+/* headlines rise word by word out of a mask */
+.js .beat .w{display:inline-block;overflow:hidden;vertical-align:top;padding:0 .08em .14em 0;margin:0 -.08em -.14em 0}
+.js .beat .w>span{display:inline-block;transform:translateY(110%) rotate(4deg);transform-origin:0 100%;transition:transform 1s var(--ease)}
+.js .beat.on .w>span{transform:none}
+/* chapter rail: one tiny doorway per chapter, the current one lit */
+.rail{position:fixed;right:calc(var(--pad) - 8px);top:50%;transform:translateY(-50%);z-index:10;display:flex;flex-direction:column;gap:6px}
+.rail button{position:relative;width:28px;height:28px;border:0;background:none;color:inherit;cursor:pointer;display:grid;place-items:center;opacity:.4;transition:opacity .3s,transform .3s var(--ease)}
+.rail button:hover{opacity:1;transform:scale(1.15)}
+.rail svg{width:12px;height:15px;overflow:visible}
+.rail .frame{fill:none;stroke:currentColor;stroke-width:1.6}
+.rail .lit{fill:var(--orange);opacity:0;transition:opacity .4s}
+.rail [aria-current="true"]{opacity:1}
+.rail [aria-current="true"] .lit{opacity:1;filter:drop-shadow(0 0 4px var(--orange))}
+.rail span{position:absolute;right:34px;top:50%;transform:translate(6px,-50%);white-space:nowrap;font-size:13px;opacity:0;transition:.3s var(--ease);pointer-events:none}
+.rail button:hover span,.rail button:focus-visible span{opacity:1;transform:translate(0,-50%)}
+.progress{position:fixed;left:0;top:0;height:2px;width:100%;background:var(--orange);transform-origin:0 0;transform:scaleX(0);z-index:11;display:none}
+.hint{position:absolute;left:50%;bottom:30px;translate:-50% 0;font-size:12px;letter-spacing:.16em;text-transform:uppercase;opacity:.55;white-space:nowrap}
+.js .hint{opacity:0}.js .hint.on{opacity:.55}
+.js [data-in].on{opacity:1}
+.beat{position:absolute;left:var(--pad);top:50%;max-width:min(46vw,780px);transform:translateY(calc(-50% + 28px))}
+.beat.on{transform:translateY(-50%)}
+.beat.top{top:15vh;transform:translateY(28px)}
+.beat.top.on{transform:none}
+h1,h2{font-weight:500;letter-spacing:-.045em;line-height:.95}
+h1{font-size:clamp(50px,7.4vw,124px)}
+h2{font-size:clamp(42px,5.6vw,94px)}
+.sub{font-size:clamp(17px,1.4vw,20px);margin-top:22px;opacity:.62}
+.kick{display:block;font-size:12px;letter-spacing:.16em;text-transform:uppercase;margin-top:22px;opacity:.55}
+/* labels pinned to things in the 3D world (positioned by scene.js) */
+.tag{position:absolute;left:0;top:0;text-align:center;white-space:nowrap;font-size:13px;letter-spacing:.14em;text-transform:uppercase;padding-top:10px;transition:opacity .5s}
+.tag b{display:block;font-size:clamp(19px,1.6vw,24px);font-weight:500;letter-spacing:-.02em;text-transform:none;margin-bottom:2px}
+.tag.price b{font-size:clamp(40px,4.4vw,68px);letter-spacing:-.05em;line-height:1}
+.tag .dim{opacity:.55}
+.cue{position:absolute;left:50%;bottom:30px;translate:-50% 0;font-size:12px;letter-spacing:.18em;text-transform:uppercase;display:flex;flex-direction:column;align-items:center;gap:12px}
+.cue::after{content:"";width:1px;height:40px;background:currentColor;transform-origin:top;animation:cue 2.2s var(--ease) infinite}
+@keyframes cue{0%{transform:scaleY(0);opacity:1}60%{transform:scaleY(1);opacity:1}100%{transform:scaleY(1);opacity:0}}
+
+/* sign-up */
+.join{display:flex;align-items:center;gap:10px;margin-top:40px;max-width:460px;border-bottom:1.5px solid currentColor;padding-bottom:8px}
+.join input{flex:1;min-width:0;background:none;border:0;font:400 20px Geist,sans-serif;color:inherit;padding:10px 0;outline:none}
+.join input::placeholder{color:inherit;opacity:.4}
+.msg{min-height:24px;margin-top:12px;font-size:15px}
+.foot{position:absolute;left:var(--pad);right:var(--pad);bottom:22px;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;font-size:12px;opacity:.5}
+.vid{position:fixed;right:var(--pad);bottom:24px;z-index:10;height:38px;font-size:14px;padding:0 16px;opacity:0;pointer-events:none}
+.vid.on{opacity:1;pointer-events:auto}
+
+/* phones: copy at the top, the world underneath */
+@media (max-aspect-ratio:9/10){
+  .rail{display:none}.progress{display:block}
+  .stage .tag b{font-size:17px}.tag.price b{font-size:44px}
+  .beat,.beat.top{top:104px;max-width:none;right:var(--pad);transform:translateY(24px)}
+  .beat.on,.beat.top.on{transform:none}
+  .nav .pill{height:40px;padding:0 16px;font-size:14px}
+}
+/* no WebGL: plain readable page */
+.no-gl .ch{height:auto;padding:18vh 0}
+.no-gl .stage{position:relative;height:auto;overflow:visible;padding:0 var(--pad)}
+.no-gl [data-in]{opacity:1;position:relative;left:auto;top:auto;transform:none;translate:none;display:block;margin:0 0 28px;max-width:none}
+.no-gl .tag{text-align:left}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  .js [data-in]{transition:opacity .2s}
+  .beat{transform:translateY(-50%)}.beat.top,.beat.top.on{transform:none}
+  .cue::after{animation:none}
+}
+</style>
+</head>
+<body>
+<!-- Alcove concept site: one Three.js world, scroll flies the camera chapter to chapter.
+     Static sets are lit in Blender (Cycles, AgX) and baked; see ../blender-web/bake_sets.py.
+     Real figures from the tester study and Gallup; pricing, launch date and company details are invented. -->
+<a class="skip" href="#join">Skip to sign-up</a>
+<canvas id="scene" aria-hidden="true"></canvas>
+
+<header class="nav">
+  <a class="logo" href="#top" aria-label="Alcove home"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M7 29V15a9 9 0 0 1 18 0v14" fill="none" stroke="#E0532C" stroke-width="4.5" stroke-linecap="round"/><circle cx="16" cy="21" r="2.6" fill="#F1B53D"/></svg>Alcove</a>
+  <a class="pill" href="#join">Join the beta</a>
+</header>
+
+<main>
+  <section class="ch" id="top" data-ch="hero" data-title="Alcove" data-tone="light" data-sky="#EFE7DC" style="--len:1.8;--accent:#E0532C">
+    <div class="stage">
+      <div class="beat" data-in="0" data-out=".3">
+        <h1>Work alone,<br><em>together.</em></h1>
+        <p class="sub">A cozy VR room for people who work alone.</p>
+      </div>
+      <div class="cue" data-in="0" data-out=".08" aria-hidden="true">Scroll to step in</div>
+    </div>
+  </section>
+
+  <section class="ch" data-ch="field" data-title="Alone" data-tone="dark" data-sky="#0A1120" style="--len:2.6;--accent:#8FB2E6">
+    <div class="stage">
+      <div class="beat" data-in=".04" data-out=".5"><h2>70 million of us work remotely.</h2></div>
+      <p class="hint" data-in=".2" data-out=".5"><span class="tapword">Tap</span> the dark to knock</p>
+      <div class="beat" data-in=".55" data-out="2"><h2>Most of us do it <em>alone.</em></h2><span class="kick">Gallup, 2022</span></div>
+    </div>
+  </section>
+
+  <section class="ch" id="film" data-ch="film" data-title="Inside" data-tone="dark" data-sky="#120C0A" style="--len:1.8;--accent:#F1B53D">
+    <div class="stage">
+      <div class="beat top" data-in="0" data-out=".6"><h2>Step <em>inside.</em></h2></div>
+    </div>
+  </section>
+
+  <section class="ch" id="rooms" data-ch="rooms" data-title="Rooms" data-tone="light" data-sky="#F3EBD8" style="--len:3;--accent:#B97B0E">
+    <div class="stage">
+      <div class="beat top" data-in="0" data-out=".2"><h2>Three <em>rooms.</em></h2></div>
+      <p class="tag" data-anchor="room0" data-in="0" data-out="2"><b>Focus Hub</b><span class="dim">Quiet</span></p>
+      <p class="tag" data-anchor="room1" data-in="0" data-out="2"><b>Studio</b><span class="dim">Together</span></p>
+      <p class="tag" data-anchor="room2" data-in="0" data-out="2"><b>Break Room</b><span class="dim">Breathe</span></p>
+    </div>
+  </section>
+
+  <section class="ch" id="results" data-ch="results" data-title="Results" data-tone="light" data-sky="#E4E9F1" style="--len:2.4;--accent:#3B70B5">
+    <div class="stage">
+      <div class="beat top" data-in="0" data-out=".55"><h2>9 in 10 <em>came back.</em></h2></div>
+      <p class="hint" data-in=".3" data-out="2"><span class="tapword">Tap</span> someone to say hi</p>
+      <div class="beat top" data-in=".55" data-out="2"><h2>71% less lonely.<br>3× more <em>focused.</em></h2></div>
+    </div>
+  </section>
+
+  <section class="ch" data-ch="venn" data-title="Why it works" data-tone="dark" data-sky="#0B0B0E" style="--len:2;--accent:#F07A55">
+    <div class="stage">
+      <div class="beat" data-in="0" data-out=".62"><h2>Comfy. Sticky. <em>Safe.</em></h2></div>
+      <p class="tag" data-anchor="ring0" data-in=".15" data-out=".62"><b>Comfy</b></p>
+      <p class="tag" data-anchor="ring1" data-in=".15" data-out=".62"><b>Sticky</b></p>
+      <p class="tag" data-anchor="ring2" data-in=".15" data-out=".62"><b>Safe</b></p>
+    </div>
+  </section>
+
+  <section class="ch" id="pricing" data-ch="price" data-title="Free" data-tone="light" data-sky="#F4EFE6" style="--len:1.8;--accent:#E0532C">
+    <div class="stage">
+      <div class="beat top" data-in="0" data-out="2"><h2>Free. <em>For real.</em></h2></div>
+      <p class="tag price" data-anchor="price0" data-in=".15" data-out="2"><b>$0</b><span class="dim">The app and every room</span></p>
+      <p class="tag" data-anchor="price1" data-in=".35" data-out="2"><b>Extras, if you like</b><span class="dim">Outfits · special rooms</span></p>
+    </div>
+  </section>
+
+  <section class="ch" id="join" data-ch="join" data-title="Join" data-tone="light" data-sky="#F5E6DD" style="--len:1.5;--accent:#E0532C">
+    <div class="stage">
+      <div class="beat" data-in="0" data-out="2">
+        <h2>Pull up a <em>chair.</em></h2>
+        <form class="join" id="joinForm" novalidate>
+          <label class="sr" for="email">Email address</label>
+          <input id="email" name="email" type="email" placeholder="you@school.edu" autocomplete="email" required>
+          <button class="pill" type="submit">Join</button>
+        </form>
+        <p class="msg" id="formMsg" role="status" aria-live="polite"></p>
+        <span class="kick">Free on Meta Quest · Beta opens January</span>
+      </div>
+      <footer class="foot"><span>© 2026 Alcove Labs, Inc. · San Francisco</span><span>3D models: Poly Haven (CC0)</span></footer>
+    </div>
+  </section>
+</main>
+
+<div class="progress" id="progress" aria-hidden="true"></div>
+<button class="pill vid" id="vidBtn" type="button" aria-pressed="false">Pause video</button>
+
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}
+</script>
+<script type="module" src="page.js"></script>
+<script type="module" src="scene.js"></script>
+</body>
+</html>
